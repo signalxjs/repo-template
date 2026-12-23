@@ -6,7 +6,8 @@
  *      `"catalog:"` (drift — the whole point is one source of truth); a
  *      publishable package carries a core singleton in `dependencies`, peers on
  *      one at a range other than the one the catalog pin derives (or a floor it
- *      raised itself, `^X.Y.0` up to the catalog's minor), or peers without the `devDependencies: "catalog:"` twin (core 1.0's "the app owns
+ *      raised itself, `^X.Y.0` up to the catalog's minor), or peers
+ *      without the `devDependencies: "catalog:"` twin (core 1.0's "the app owns
  *      the copy", rfc-1.0 §3.3 — #53),
  *   2. a `catalog:` core entry is NOT a single-minor caret `^X.Y.0` — or, while
  *      aligned to a prerelease of a new major, the exact caret `^X.0.0-<pre>`

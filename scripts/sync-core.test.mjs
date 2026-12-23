@@ -255,10 +255,6 @@ test("alignManifests writes the peer shape into publishable packages only, keepi
     }
 });
 
-// #55 / signalxjs/richtext#40: every Windows checkout (core.autocrlf=true) is
-// CRLF. The indent match used to be `/^(\s+)"/m`, whose capture on a CRLF file
-// is `"\n    "` — every emitted line gained a blank one and nested keys lost
-// their indent (a 74-line manifest came out at 196 lines).
 test('alignManifests keeps a raised peer floor up to the catalog pin', () => {
     const root = mkdtempSync(join(tmpdir(), 'sync-core-floor-'));
     try {
@@ -277,6 +273,10 @@ test('alignManifests keeps a raised peer floor up to the catalog pin', () => {
     }
 });
 
+// #55 / signalxjs/richtext#40: every Windows checkout (core.autocrlf=true) is
+// CRLF. The indent match used to be `/^(\s+)"/m`, whose capture on a CRLF file
+// is `"\n    "` — every emitted line gained a blank one and nested keys lost
+// their indent (a 74-line manifest came out at 196 lines).
 test('alignManifests round-trips a CRLF manifest: indent, EOL and trailing newline kept', () => {
     const root = mkdtempSync(join(tmpdir(), 'sync-core-crlf-'));
     try {
