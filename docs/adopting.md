@@ -169,7 +169,8 @@ For any repo that consumes sigx core (`@sigx/reactivity` et al.):
    major bump; `pnpm verify:catalog` fails on a publishable package that
    departs from it. `private` manifests (the root, apps, examples) keep core in
    `dependencies` as `"catalog:"`; `@sigx/serialize`, `@sigx/vite` and the
-   deploy adapters are not singletons and stay `"catalog:"` wherever they are.
+   deploy adapters are not singletons and stay `"catalog:"` wherever they are,
+   except as a peer of a library, which gets the peer range like any other.
 
    **Raising the floor.** A library that uses a later core minor, or whose built
    `.d.ts` names a type added in one, writes that minor by hand for the core
