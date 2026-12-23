@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     peerRangeFor,
+    isPeerFloor,
     manifestProblems,
     alignManifest,
     isPublishable,
@@ -166,4 +167,33 @@ test('alignManifest leaves a private manifest and a manifest with no range untou
     assert.equal(alignManifest(app, '^1.0.0').pkg, app);
     const lib = { name: '@acme/lib', dependencies: { sigx: 'catalog:' } };
     assert.equal(alignManifest(lib, null).pkg, lib);
+});
+
+test('isPeerFloor: ^X.Y.0 on the catalog major, above .0 and up to the catalog minor', () => {
+    assert.ok(isPeerFloor('^1.1.0', '^1.1.0'));
+    assert.ok(isPeerFloor('^1.1.0', '^1.3.0'));
+    assert.ok(!isPeerFloor('^1.2.0', '^1.1.0'), 'above the catalog: never built against');
+    assert.ok(!isPeerFloor('^1.1.0', '^2.3.0'), 'another major');
+    assert.ok(!isPeerFloor('^1.1.2', '^1.1.0'), 'a patch');
+    assert.ok(!isPeerFloor('^1.1.0-beta.1', '^1.1.0'), 'a prerelease');
+    assert.ok(!isPeerFloor('^0.15.0', '^0.16.0'), '0.x: a caret is one minor');
+    assert.ok(!isPeerFloor('>=1.1.0 <2.0.0', '^1.1.0'));
+    assert.ok(!isPeerFloor('catalog:', '^1.1.0'));
+    assert.ok(!isPeerFloor('^1.1.0', null));
+});
+
+test('a raised peer floor is per dep: accepted and kept up to the catalog minor, refused and re-pinned above it', () => {
+    const lib = (floor) => ({
+        name: '@sigx/lib',
+        peerDependencies: { '@sigx/runtime-core': floor, '@sigx/reactivity': '^1.0.0' },
+        devDependencies: { '@sigx/runtime-core': 'catalog:', '@sigx/reactivity': 'catalog:' },
+    });
+    assert.deepEqual(manifestProblems(lib('^1.1.0'), '^1.0.0', '^1.1.0'), []);
+    assert.deepEqual(alignManifest(lib('^1.1.0'), '^1.0.0', '^1.1.0').changes, []);
+
+    assert.deepEqual(manifestProblems(lib('^1.2.0'), '^1.0.0', '^1.1.0').map((p) => p.dep), ['@sigx/runtime-core']);
+    assert.equal(alignManifest(lib('^1.2.0'), '^1.0.0', '^1.1.0').pkg.peerDependencies['@sigx/runtime-core'], '^1.0.0');
+
+    // a new major resets every floor
+    assert.equal(alignManifest(lib('^1.1.0'), '^2.0.0', '^2.0.0').pkg.peerDependencies['@sigx/runtime-core'], '^2.0.0');
 });

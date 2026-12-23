@@ -259,6 +259,24 @@ test("alignManifests writes the peer shape into publishable packages only, keepi
 // CRLF. The indent match used to be `/^(\s+)"/m`, whose capture on a CRLF file
 // is `"\n    "` — every emitted line gained a blank one and nested keys lost
 // their indent (a 74-line manifest came out at 196 lines).
+test('alignManifests keeps a raised peer floor up to the catalog pin', () => {
+    const root = mkdtempSync(join(tmpdir(), 'sync-core-floor-'));
+    try {
+        mkdirSync(join(root, 'packages', 'lib'), { recursive: true });
+        const file = join(root, 'packages', 'lib', 'package.json');
+        const src = JSON.stringify({
+            name: '@sigx/lib',
+            peerDependencies: { '@sigx/runtime-core': '^1.1.0', sigx: '^1.0.0' },
+            devDependencies: { '@sigx/runtime-core': 'catalog:', sigx: 'catalog:' },
+        }, null, 2) + '\n';
+        writeFileSync(file, src);
+        assert.deepEqual(alignManifests(root, '^1.0.0', { catalogPin: '^1.2.0' }), []);
+        assert.equal(readFileSync(file, 'utf8'), src);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
 test('alignManifests round-trips a CRLF manifest: indent, EOL and trailing newline kept', () => {
     const root = mkdtempSync(join(tmpdir(), 'sync-core-crlf-'));
     try {

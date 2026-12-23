@@ -19,6 +19,9 @@
  *     additive minors; the catalog's own `^0.Y.0` while core is on 0.x; the
  *     exact prerelease caret while aligned to an rc) AND in `devDependencies`
  *     as `"catalog:"`, which is what the repo itself builds and tests against.
+ *     A library that needs a later minor declares that instead (`^1.1.0`, a
+ *     raised FLOOR, per package and per dep): both tools leave it alone as long
+ *     as it isn't above the catalog's minor (`isPeerFloor`).
  *     The app that installs the library owns the single copy; a lagging library
  *     surfaces as a named unmet-peer notice, never as a second copy at runtime.
  *   - The non-singleton core packages — the zero-dependency leaf
@@ -98,6 +101,22 @@ export function peerRangeFor(catalogPin) {
     return `^${major}.0.0`;
 }
 
+/**
+ * Is `spec` a deliberately raised peer floor: `^X.Y.0`, Y > 0, on the catalog's
+ * major (1.x+) and at most at its minor? A library writes one when it uses, or
+ * its built `.d.ts` names, something core added in X.Y; `^X.0.0` would let an
+ * app install a core that lacks it. The rest of the repo keeps `^X.0.0`.
+ *
+ * Above the catalog's minor it is refused: the repo would publish a floor it
+ * never built or tested against.
+ */
+export function isPeerFloor(spec, catalogPin) {
+    const floor = CARET.exec(String(spec ?? '').trim());
+    const pin = CARET.exec(String(catalogPin ?? '').trim());
+    if (!floor || !pin || floor[4] || Number(pin[1]) === 0) return false;
+    return floor[1] === pin[1] && floor[3] === '0' && Number(floor[2]) > 0 && Number(floor[2]) <= Number(pin[2]);
+}
+
 /** A manifest that publishes — the shape rules split on this. */
 export function isPublishable(pkg) {
     return typeof pkg?.name === 'string' && pkg.private !== true;
@@ -156,9 +175,11 @@ export function workspaceManifests(repoRoot) {
  * @param {string|null} peerRange the range a peer must carry (from `peerRangeFor`),
  *                                or null when the catalog has no core pin to derive
  *                                it from — the range is then only checked for shape
+ * @param {string|null} catalogPin the catalog's core pin, the ceiling for a raised
+ *                                peer floor (`isPeerFloor`); null allows none
  * @returns {{ kind: 'inline'|'shape', field: string, dep: string, spec: string, must: string }[]}
  */
-export function manifestProblems(pkg, peerRange = null) {
+export function manifestProblems(pkg, peerRange = null, catalogPin = null) {
     const problems = [];
     const publishable = isPublishable(pkg);
     for (const field of DEP_FIELDS) {
@@ -174,10 +195,10 @@ export function manifestProblems(pkg, peerRange = null) {
                 continue;
             }
             if (field === 'peerDependencies' && singleton) {
-                if (peerRange ? spec !== peerRange : !CARET.test(spec)) {
+                if (peerRange ? spec !== peerRange && !isPeerFloor(spec, catalogPin) : !CARET.test(spec)) {
                     problems.push({
                         kind: 'shape', field, dep, spec,
-                        must: `"${peerRange ?? '^X.0.0'}" (the peer range derived from the catalog pin)`,
+                        must: `"${peerRange ?? '^X.0.0'}" (the peer range derived from the catalog pin; a raised floor ^X.Y.0 may not exceed the catalog's minor)`,
                     });
                 }
                 if (pkg.devDependencies?.[dep] !== 'catalog:') {
@@ -200,7 +221,8 @@ export function manifestProblems(pkg, peerRange = null) {
  * Rewrite ONE publishable manifest to the shape: every core singleton in
  * `dependencies` (as `"catalog:"`) moves to `peerDependencies` at `peerRange`
  * with a `devDependencies: "catalog:"` twin; an existing singleton peer is
- * re-pinned to `peerRange` (a major bump moves `^1.0.0` to `^2.0.0`) and gets
+ * re-pinned to `peerRange` (a major bump moves `^1.0.0` to `^2.0.0`), unless it is
+ * a raised floor the catalog's pin allows (`isPeerFloor`), and gets
  * its twin if it lacks one. Inline versions are left for the caller to refuse;
  * a private manifest is returned untouched. Pure: returns a new object with the
  * original key order, `peerDependencies` placed after `dependencies` (or before
@@ -208,7 +230,7 @@ export function manifestProblems(pkg, peerRange = null) {
  *
  * @returns {{ pkg: object, changes: string[] }}
  */
-export function alignManifest(pkg, peerRange) {
+export function alignManifest(pkg, peerRange, catalogPin = null) {
     const changes = [];
     if (!isPublishable(pkg) || !peerRange) return { pkg, changes };
 
@@ -225,7 +247,7 @@ export function alignManifest(pkg, peerRange) {
     }
     for (const [dep, spec] of Object.entries(peers)) {
         if (!SINGLETON_PACKAGES.has(dep)) continue;
-        if (spec !== peerRange) {
+        if (spec !== peerRange && !isPeerFloor(spec, catalogPin)) {
             peers[dep] = peerRange;
             changes.push(`${pkg.name}: ${dep} peerDependencies "${spec}" -> "${peerRange}"`);
         }
@@ -263,13 +285,14 @@ export function alignManifest(pkg, peerRange) {
  *
  * @param {string} repoRoot
  * @param {string|null} peerRange
+ * @param {string|null} catalogPin
  * @returns {{ kind: string, file: string, pkg: string, field: string, dep: string, spec: string, must: string }[]}
  */
-export function findInlineCoreDeps(repoRoot, peerRange = null) {
+export function findInlineCoreDeps(repoRoot, peerRange = null, catalogPin = null) {
     const found = [];
     for (const manifest of workspaceManifests(repoRoot)) {
         const pkg = JSON.parse(readFileSync(manifest, 'utf8'));
-        for (const problem of manifestProblems(pkg, peerRange)) {
+        for (const problem of manifestProblems(pkg, peerRange, catalogPin)) {
             found.push({ file: manifest, pkg: pkg.name ?? manifest, ...problem });
         }
     }

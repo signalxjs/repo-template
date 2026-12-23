@@ -28,7 +28,8 @@
  * peer range the catalog pin derives (`^X.0.0` on 1.x+, the catalog's own
  * `^0.Y.0` on 0.x, the exact caret while aligned to an rc) with a
  * `devDependencies: "catalog:"` twin, and an existing peer is re-pinned on a
- * major bump. The app that installs the library owns the single copy.
+ * major bump. A floor a library raised itself (`^1.1.0`, up to the catalog's
+ * minor) is kept. The app that installs the library owns the single copy.
  *
  * It also rewrites the explanatory COMMENT that sits directly above the
  * `catalog:` block — the `# … ^X.Y.0 == >=X.Y.0 <X.(Y+1).0 …` prose (`<(X+1).0.0`
@@ -283,12 +284,12 @@ function resolveRange(versionArg) {
  * endings and trailing newline (or its absence). Returns
  * the change lines; writes nothing when `dryRun`.
  */
-export function alignManifests(repoRoot, peerRange, { dryRun = false } = {}) {
+export function alignManifests(repoRoot, peerRange, { dryRun = false, catalogPin = null } = {}) {
     const changes = [];
     for (const file of workspaceManifests(repoRoot)) {
         const { text: src, eol } = normalizeEol(readFileSync(file, 'utf8'));
         const pkg = JSON.parse(src);
-        const result = alignManifest(pkg, peerRange);
+        const result = alignManifest(pkg, peerRange, catalogPin);
         if (result.changes.length === 0) continue;
         changes.push(...result.changes);
         if (dryRun) continue;
@@ -344,7 +345,7 @@ function main() {
     const src = readFileSync(wsPath, 'utf8');
     const { text, pins, comments } = alignCatalog(src, range);
     // The manifest pass is a dry run first: report everything, then write both.
-    const manifests = alignManifests(repoRoot, peerRangeFor(range), { dryRun: true });
+    const manifests = alignManifests(repoRoot, peerRangeFor(range), { dryRun: true, catalogPin: range });
 
     if (pins.length === 0 && comments.length === 0 && manifests.length === 0) {
         console.log(`sync-core: catalog and manifests already aligned to core ${display} (no change).`);
@@ -362,7 +363,7 @@ function main() {
     }
 
     if (pins.length || comments.length) writeFileSync(wsPath, text);
-    alignManifests(repoRoot, peerRangeFor(range));
+    alignManifests(repoRoot, peerRangeFor(range), { catalogPin: range });
     console.log(`\nsync-core: wrote ${wsPath}${manifests.length ? ' and the package manifests above' : ''}. Next: pnpm install && pnpm build && pnpm typecheck && pnpm test`);
 }
 
