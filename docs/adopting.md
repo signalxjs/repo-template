@@ -171,6 +171,13 @@ For any repo that consumes sigx core (`@sigx/reactivity` et al.):
    `dependencies` as `"catalog:"`; `@sigx/serialize`, `@sigx/vite` and the
    deploy adapters are not singletons and stay `"catalog:"` wherever they are.
 
+   **Raising the floor.** A library that uses a later core minor, or whose built
+   `.d.ts` names a type added in one, writes that minor by hand for the core
+   package it needs: `"@sigx/runtime-core": "^1.1.0"`. Do it per package; the
+   others keep `^1.0.0`. `sync:core` keeps the raised floor and `verify:catalog`
+   accepts it as long as it is `^X.Y.0`, on the catalog's major and not above
+   its minor. A raised floor ships as a minor of the library.
+
    An explanatory comment directly above the `catalog:` block is encouraged. If
    it names the pinned minor as `^X.Y.0` and/or the explicit `>=X.Y.0 <X.(Y+1).0`
    range, `sync:core` refreshes those tokens in the same pass as the pins — the

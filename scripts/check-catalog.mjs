@@ -5,7 +5,8 @@
  *      a private manifest declares a core dep with an inline version instead of
  *      `"catalog:"` (drift — the whole point is one source of truth); a
  *      publishable package carries a core singleton in `dependencies`, peers on
- *      one at a range other than the one the catalog pin derives, or peers
+ *      one at a range other than the one the catalog pin derives (or a floor it
+ *      raised itself, `^X.Y.0` up to the catalog's minor), or peers
  *      without the `devDependencies: "catalog:"` twin (core 1.0's "the app owns
  *      the copy", rfc-1.0 §3.3 — #53),
  *   2. a `catalog:` core entry is NOT a single-minor caret `^X.Y.0` — or, while
@@ -138,7 +139,7 @@ export function main(argv = []) {
     errors.push(...checkCatalog(ws, want));
 
     // 1. Every manifest in the shape — peers judged against the catalog's pin.
-    errors.push(...formatInlineCoreDeps(findInlineCoreDeps(repoRoot, catalogPeerRange(ws))));
+    errors.push(...formatInlineCoreDeps(findInlineCoreDeps(repoRoot, catalogPeerRange(ws), catalogCoreEntries(ws)[0]?.ver)));
 
     if (errors.length) {
         console.error('verify:catalog FAILED:\n' + errors.map((e) => '  - ' + e).join('\n'));
