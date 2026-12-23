@@ -1,0 +1,29 @@
+# Temporary (T-624): does checkout v7 + create-pull-request v8 push and open a PR?
+name: tmp cpr test
+
+on:
+  push:
+    branches: [claude/t-624-cpr-test]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  align:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Make a trivial change
+        run: echo "run ${{ github.run_id }}" > cpr-test.txt
+
+      - uses: peter-evans/create-pull-request@v8
+        with:
+          branch: claude/t-624-cpr-test-pr
+          commit-message: "test: checkout v7 + create-pull-request v8 (run ${{ github.run_id }})"
+          title: "test: checkout v7 + create-pull-request v8 (T-624, do not merge)"
+          body: |
+            Temporary test for #63 / #40. Do not merge.
+          reviewers: copilot-pull-request-reviewer[bot]
+          add-paths: cpr-test.txt
