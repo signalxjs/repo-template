@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Make a trivial change
-        run: echo "run ${{ github.run_id }}" > cpr-test.txt
+        run: echo "run ${{ github.run_id }}" > cpr-test.txt && echo "second change" >> cpr-test.txt
 
       - uses: peter-evans/create-pull-request@v8
         with:
