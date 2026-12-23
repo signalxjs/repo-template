@@ -134,6 +134,9 @@ lines aren't tested fails the `codecov/patch` check. To turn it on:
   exist before `create-pull-request` runs (a pathspec matching nothing used to
   abort the PR step — #55).
 - `release-drafter.yml`, `dependabot-automerge.yml` — keep for any repo.
+- `template-selfcheck.yml` — don't copy it: it checks repo-template itself. The
+  `github.repository != 'signalxjs/repo-template'` conditions in the other
+  workflows are always true in your repo, so leave them or delete them.
 
 ### Wire up core catalog alignment
 

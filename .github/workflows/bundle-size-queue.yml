@@ -15,13 +15,16 @@ permissions:
 
 jobs:
   size:
+    # Skipped on the template itself, which has none of these scripts; always
+    # true in a repo that copied this file. template-selfcheck.yml runs here.
+    if: github.repository != 'signalxjs/repo-template'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: 'pnpm'

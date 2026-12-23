@@ -157,6 +157,7 @@ ruleset and the reasoning.
 | `release-drafter.yml` | push/PR to `main` | Maintains a draft release + auto-labels PRs from Conventional-Commit titles |
 | `release.yml` | tag `v*.*.*` | Re-runs the full gate, then npm **trusted publishing** (OIDC, provenance) + GitHub Release |
 | `dependabot-automerge.yml` | Dependabot PRs | Auto-merges green patch-level dependency bumps |
+| `template-selfcheck.yml` | PR + push to `main`, merge queue | This repo only, not for copying: syntax-checks the scripts, **verify:catalog**, tests. The other workflows' build jobs are skipped here |
 
 Releasing is tag-driven: bump versions → push a `vX.Y.Z` tag → `release.yml`
 publishes. No tokens in CI for npm — it uses OIDC trusted publishing, configured
