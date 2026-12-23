@@ -197,3 +197,23 @@ test('a raised peer floor is per dep: accepted and kept up to the catalog minor,
     // a new major resets every floor
     assert.equal(alignManifest(lib('^1.1.0'), '^2.0.0', '^2.0.0').pkg.peerDependencies['@sigx/runtime-core'], '^2.0.0');
 });
+
+test('a peer on an exempt package follows the peer range too, optional or not', () => {
+    const lib = (spec) => ({
+        name: '@sigx/lib',
+        peerDependencies: { '@sigx/serialize': spec, '@sigx/vite': spec },
+        devDependencies: { '@sigx/serialize': 'catalog:', '@sigx/vite': 'catalog:' },
+        peerDependenciesMeta: { '@sigx/vite': { optional: true } },
+    });
+    assert.deepEqual(manifestProblems(lib('catalog:'), '^1.0.0', '^1.1.0').map((p) => [p.kind, p.dep]), [
+        ['shape', '@sigx/serialize'],
+        ['shape', '@sigx/vite'],
+    ]);
+    assert.deepEqual(alignManifest(lib('catalog:'), '^1.0.0', '^1.1.0').pkg.peerDependencies, {
+        '@sigx/serialize': '^1.0.0',
+        '@sigx/vite': '^1.0.0',
+    });
+    assert.deepEqual(manifestProblems(lib('^1.0.0'), '^1.0.0', '^1.1.0'), []);
+    // As a plain dependency it stays "catalog:".
+    assert.deepEqual(manifestProblems({ name: '@sigx/lib', dependencies: { '@sigx/serialize': 'catalog:' } }, '^1.0.0', '^1.1.0'), []);
+});

@@ -26,8 +26,10 @@
  *     surfaces as a named unmet-peer notice, never as a second copy at runtime.
  *   - The non-singleton core packages — the zero-dependency leaf
  *     `@sigx/serialize` (duplicates are harmless) and the build-time-only
- *     `@sigx/vite` + deployment adapters — are exempt from the peer rule and
- *     stay `"catalog:"` wherever the package uses them.
+ *     `@sigx/vite` + deployment adapters — need not be peers and stay
+ *     `"catalog:"` wherever the package uses them. A library that does peer on
+ *     one follows the peer range too: `"catalog:"` in `peerDependencies`
+ *     publishes the catalog's minor, a floor nobody asked for.
  */
 
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
@@ -63,7 +65,7 @@ export const CORE_PACKAGES = new Set([
  * Core packages a library does NOT peer on: not singletons, so a second copy
  * costs nothing (`@sigx/serialize`) or never reaches a runtime at all (the Vite
  * plugin and the deployment adapters are build-time Node code). They stay
- * `"catalog:"` in whichever field the package uses.
+ * `"catalog:"`, except in a library's `peerDependencies`, where the peer range applies.
  */
 export const PEER_EXEMPT = new Set([
     '@sigx/serialize',
@@ -194,7 +196,7 @@ export function manifestProblems(pkg, peerRange = null, catalogPin = null) {
                 });
                 continue;
             }
-            if (field === 'peerDependencies' && singleton) {
+            if (field === 'peerDependencies' && publishable) {
                 if (peerRange ? spec !== peerRange && !isPeerFloor(spec, catalogPin) : !CARET.test(spec)) {
                     problems.push({
                         kind: 'shape', field, dep, spec,
@@ -246,7 +248,7 @@ export function alignManifest(pkg, peerRange, catalogPin = null) {
         changes.push(`${pkg.name}: ${dep} dependencies "catalog:" -> peerDependencies "${peerRange}" + devDependencies "catalog:"`);
     }
     for (const [dep, spec] of Object.entries(peers)) {
-        if (!SINGLETON_PACKAGES.has(dep)) continue;
+        if (!CORE_PACKAGES.has(dep)) continue;
         if (spec !== peerRange && !isPeerFloor(spec, catalogPin)) {
             peers[dep] = peerRange;
             changes.push(`${pkg.name}: ${dep} peerDependencies "${spec}" -> "${peerRange}"`);
