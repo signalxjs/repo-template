@@ -16,6 +16,9 @@ concurrency:
 
 jobs:
   test:
+    # Skipped on the template itself, which has none of these scripts; always
+    # true in a repo that copied this file. template-selfcheck.yml runs here.
+    if: github.repository != 'signalxjs/repo-template'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -26,11 +29,11 @@ jobs:
           - os: windows-latest
             node-version: '22'
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'pnpm'
@@ -56,13 +59,16 @@ jobs:
         run: pnpm test
 
   verify-pack:
+    # Skipped on the template itself, which has none of these scripts; always
+    # true in a repo that copied this file. template-selfcheck.yml runs here.
+    if: github.repository != 'signalxjs/repo-template'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: 'pnpm'
@@ -77,14 +83,15 @@ jobs:
     # Already ran on the PR, and not a required check, so the queue doesn't
     # wait for it. If you make `coverage` (or `codecov/patch`) required, drop
     # this guard.
-    if: github.event_name != 'merge_group'
+    # The repository check skips it on the template (see the `test` job).
+    if: github.event_name != 'merge_group' && github.repository != 'signalxjs/repo-template'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: 'pnpm'
@@ -96,7 +103,7 @@ jobs:
         run: pnpm test:coverage
 
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v6
+        uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./coverage/coverage-final.json

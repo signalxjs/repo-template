@@ -1,0 +1,49 @@
+# Checks signalxjs/repo-template itself. The other workflows are files to copy,
+# and most are skipped here. Do not copy this one into another repo.
+name: Template self-check
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: selfcheck-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  selfcheck:
+    if: github.repository == 'signalxjs/repo-template'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      # No cache and no install: the template has no dependencies.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      # Catches a syntax error before other repos copy these scripts.
+      - name: Check script syntax
+        shell: bash
+        run: |
+          for f in scripts/*.mjs scripts/lib/*.mjs; do
+            node --check "$f"
+          done
+
+      - name: Verify catalog
+        run: pnpm verify:catalog
+
+      - name: Test
+        run: pnpm test
